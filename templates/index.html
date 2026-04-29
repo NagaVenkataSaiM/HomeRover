@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robot Control Panel</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- Load Socket.IO Client -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <style>
+        .mode-container { margin: 15px 0; text-align: center; }
+        .latency-btn { padding: 10px; cursor: pointer; border-radius: 5px; border: none; font-weight: bold; }
+        .mode-off { background-color: #ddd; color: #333; }
+        .mode-on { background-color: #28a745; color: white; }
+    </style>
+</head>
+<body>
+
+   <h1>Robot Control FPV</h1>
+
+    <div class="dashboard-wrapper">
+        
+        <div class="top-row">
+            <img src="{{ url_for('video_feed') }}" class="camera-feed" alt="Live Robot View">
+            
+            <div class="d-pad">
+                <button class="forward" onmousedown="sendCommand('F')" onmouseup="sendCommand('S')" ontouchstart="sendCommand('F')" ontouchend="sendCommand('S')">W</button>
+                <button class="left" onmousedown="sendCommand('L')" onmouseup="sendCommand('S')" ontouchstart="sendCommand('L')" ontouchend="sendCommand('S')">A</button>
+                <button class="stop" onclick="sendCommand('S')">STOP</button>
+                <button class="right" onmousedown="sendCommand('R')" onmouseup="sendCommand('S')" ontouchstart="sendCommand('R')" ontouchend="sendCommand('S')">D</button>
+                <button class="backward" onmousedown="sendCommand('B')" onmouseup="sendCommand('S')" ontouchstart="sendCommand('B')" ontouchend="sendCommand('S')">S</button>
+            </div>
+        </div>
+
+        <div class="button-row">
+            <button id="latencyBtn" class="latency-btn mode-off" onclick="toggleLatency()">Latency: OFF</button>
+            <button id="aiBtn" class="ai-button mode-btn" onclick="toggleAI()">YOLO Detect: OFF</button>
+            <button id="edgeBtn" class="ai-button mode-btn edge-btn" onclick="toggleEdge()">Edge Vision: OFF</button>
+            <button id="gameBtn" class="ai-button mode-btn game-btn" onclick="toggleGame()">RPS Game: OFF</button>
+        </div>
+
+        <div id="gameResultBox" class="result-box">
+            <span id="gameResultText">Waiting for hand...</span>
+        </div>
+
+        <div class="sliders">
+            <div class="slider-row">
+                <label>Left Motor Speed: <span id="leftVal">150</span></label>
+                <input type="range" id="leftSpeed" min="0" max="255" value="150" oninput="updateSpeeds()">
+            </div>
+            <div class="slider-row">
+                <label>Right Motor Speed: <span id="rightVal">150</span></label>
+                <input type="range" id="rightSpeed" min="0" max="255" value="150" oninput="updateSpeeds()">
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let isLowLatency = false;
+        const socket = io(); // Connects to Flask-SocketIO automatically
+
+        function toggleLatency() {
+            isLowLatency = !isLowLatency;
+            const btn = document.getElementById('latencyBtn');
+            const status = document.getElementById('statusText');
+            
+            if (isLowLatency) {
+                btn.innerText = "Low Latency Mode: ON";
+                btn.className = "latency-btn mode-on";
+                status.innerText = "Current: WebSocket (Real-time)";
+            } else {
+                btn.innerText = "Low Latency Mode: OFF";
+                btn.className = "latency-btn mode-off";
+                status.innerText = "Current: Standard HTTP";
+            }
+        }
+
+        // Renamed to handleAction to manage the toggle logic
+        function sendCommand(cmd) {
+            if (isLowLatency) {
+                socket.emit('robot_command', { cmd: cmd });
+            } else {
+                fetch(`/command/${cmd}`, { method: 'POST' })
+                    .catch(error => console.error('Error:', error));
+            }
+        }
+
+        function updateSpeeds() {
+            let l = document.getElementById('leftSpeed').value;
+            let r = document.getElementById('rightSpeed').value;
+
+            document.getElementById('leftVal').innerText = l;
+            document.getElementById('rightVal').innerText = r;
+
+            if (isLowLatency) {
+                socket.emit('set_speed', { left: l, right: r });
+            } else {
+                fetch(`/set_speed/${l}/${r}`, { method: 'POST' })
+                    .catch(error => console.error('Error:', error));
+            }
+        }
+
+function toggleAI() {
+            fetch('/toggle_ai', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    let btn = document.getElementById('aiBtn');
+                    if (data.mode === true) {
+                        btn.innerText = "Analyze Object: ON";
+                        btn.style.backgroundColor = "#dc3545"; // Turn red to show it's active
+                    } else {
+                        btn.innerText = "Analyze Object: OFF";
+                        btn.style.backgroundColor = "#28a745"; // Back to green
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
+function toggleEdge() {
+            fetch('/toggle_edge', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    let btn = document.getElementById('edgeBtn');
+                    let aiBtn = document.getElementById('aiBtn');
+                    if (data.mode === true) {
+                        btn.innerText = "Edge Vision: ON";
+                        btn.style.backgroundColor = "#dc3545"; // Red
+                        // AI turns off automatically when Edge is on
+                        aiBtn.innerText = "YOLO AI: OFF";
+                        aiBtn.style.backgroundColor = "#28a745"; 
+                    } else {
+                        btn.innerText = "Edge Vision: OFF";
+                        btn.style.backgroundColor = "#6f42c1"; // Purple
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
+function toggleGame() {
+            fetch('/toggle_game', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    let btn = document.getElementById('gameBtn');
+                    if (data.mode === true) {
+                        btn.innerText = "RPS AI Game Mode: ON";
+                        btn.style.backgroundColor = "#dc3545"; // Turns Red when active
+                    } else {
+                        btn.innerText = "RPS AI Game Mode: OFF";
+                        btn.style.backgroundColor = "#ff9800"; // Back to Orange
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+
+       
+// This object keeps track of which keys are currently held down
+        const keysPressed = {};
+
+        // Listen for key PRESS
+        document.addEventListener('keydown', (event) => {
+            const key = event.key.toLowerCase(); // Convert to lowercase so 'W' and 'w' both work
+            
+            // If the key is already held down, ignore it so we don't spam the STM32
+            if (keysPressed[key]) return;
+            
+            keysPressed[key] = true;
+
+            // Map WASD to your Robot commands and highlight the buttons
+            if (key === 'w') { sendCommand('F'); highlightBtn('forward', true); }
+            else if (key === 'a') { sendCommand('L'); highlightBtn('left', true); }
+            else if (key === 's') { sendCommand('B'); highlightBtn('backward', true); }
+            else if (key === 'd') { sendCommand('R'); highlightBtn('right', true); }
+        });
+
+        // Listen for key RELEASE
+        document.addEventListener('keyup', (event) => {
+            const key = event.key.toLowerCase();
+            
+            keysPressed[key] = false;
+
+            // If we released a movement key, tell the robot to Stop
+            if (['w', 'a', 's', 'd'].includes(key)) {
+                sendCommand('S'); 
+                
+                // Remove the button highlight
+                if (key === 'w') highlightBtn('forward', false);
+                else if (key === 'a') highlightBtn('left', false);
+                else if (key === 's') highlightBtn('backward', false);
+                else if (key === 'd') highlightBtn('right', false);
+            }
+        });
+
+        // Helper function to make the on-screen buttons light up when you press a keyboard key!
+        function highlightBtn(className, isPressed) {
+            const btn = document.querySelector(`.${className}`);
+            if (btn) {
+                if (isPressed) {
+                    // Match the 'active' background color from your CSS
+                    btn.style.backgroundColor = '#0056b3'; 
+                } else {
+                    btn.style.backgroundColor = ''; // Reset to default
+                }
+            }
+        }
+    </script>
+</body>
+</html>

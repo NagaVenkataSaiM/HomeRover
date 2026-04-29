@@ -1,0 +1,164 @@
+body {
+    font-family: Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background-color: #f4f4f9;
+    margin-top: 20px;
+}
+
+.dashboard-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 30px; /* Space between the rows */
+    width: 100%;
+    max-width: 1200px;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+/* --- ROW 1: Video and D-Pad --- */
+.top-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 40px; /* Space between video and D-pad */
+    width: 100%;
+}
+.camera-feed {
+    width: 100%;
+    max-width: 700px; /* Let the video be nice and big */
+    border: 3px solid #333;
+    border-radius: 10px;
+    background-color: #000; 
+}
+
+.sliders {
+    width: 100%;
+    max-width: 300px;
+    margin-bottom: 20px;
+    background: #fff;
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+.slider-row {
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+}
+
+.slider-row label { 
+    font-weight: bold; 
+    margin-bottom: 5px; 
+}
+
+input[type="range"] { 
+    width: 100%; 
+}
+
+.d-pad {
+    display: grid;
+    grid-template-columns: repeat(3, 60px); /* Shrunk from 80px */
+    grid-template-rows: repeat(3, 60px);    /* Shrunk from 80px */
+    gap: 10px;
+    margin-top: 10px;
+}
+
+button {
+    padding: 12px;     /* Shrunk from 20px */
+    font-size: 16px;   /* Shrunk from 20px */
+    font-weight: bold;
+    border: none;
+    border-radius: 8px;
+    background-color: #007bff;
+    color: white;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.1s;
+}
+
+
+/* Styling for the new AI button */
+.ai-button {
+    width: 300px;
+    background-color: #28a745; /* Green */
+    margin-bottom: 20px;
+    transition: background-color 0.3s;
+}
+
+.button-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap; /* Lets buttons wrap to a new line if screen is too small */
+    justify-content: center;
+    gap: 15px;
+    width: 100%;
+}
+
+/* Button overrides to make them sit perfectly in a row */
+.mode-btn {
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 12px 20px !important;
+}
+
+.edge-btn { background-color: #6f42c1 !important; }
+.game-btn { background-color: #ff9800 !important; }
+
+/* The Game Result Box */
+.result-box {
+    display: none;
+    background: #fff;
+    padding: 15px 30px;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 18px;
+    color: #333;
+    border: 3px solid #ff9800;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+/* --- Mobile Responsiveness --- */
+/* If the screen is smaller than 900px (like a phone or tablet), stack them! */
+@media (max-width: 900px) {
+   @media (max-width: 900px) {
+    /* Stack the video and D-pad on mobile */
+    .top-row {
+        flex-direction: column;
+        gap: 20px;
+    }
+    
+    /* Pin the video to the top again so it doesn't scroll away */
+    .camera-feed {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        max-height: 35vh;
+        object-fit: contain;
+    }
+}    
+    /* 3. Make the D-Pad slightly more compact for thumbs */
+    .d-pad {
+        grid-template-columns: repeat(3, 55px); /* Slightly smaller for phone thumbs */
+        grid-template-rows: repeat(3, 55px);
+        gap: 8px;
+    }
+    
+    button {
+        padding: 10px;
+        font-size: 14px;
+    }
+}
+button:active { background-color: #0056b3; }
+.forward { grid-column: 2; grid-row: 1; }
+.left { grid-column: 1; grid-row: 2; }
+.stop { grid-column: 2; grid-row: 2; background-color: #dc3545; }
+.stop:active { background-color: #a71d2a; }
+.right { grid-column: 3; grid-row: 2; }
+.backward { grid-column: 2; grid-row: 3; }
